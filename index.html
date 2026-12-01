@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEADZONE: LAST STAND — Game Sinh Tồn Tận Thế 3D Multiplayer</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Low HP / Damage Vignette -->
+  <div id="damage-vignette"></div>
+
+  <!-- AWP Sniper Scope Overlay -->
+  <div id="sniper-scope" class="hidden">
+    <div class="scope-v"></div>
+    <div class="scope-h"></div>
+    <div class="scope-ring"></div>
+  </div>
+
+  <!-- Loading Bar -->
+  <div id="loading-overlay">
+    <div class="loader-box">
+      <div class="loader-title">DEADZONE <span>LAST STAND</span></div>
+      <div class="loader-sub">Đang tải model 3D & thế giới hậu tận thế...</div>
+      <div class="loader-track"><div id="loader-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Title / Multiplayer Lobby Screen -->
+  <div id="lobby-overlay" class="hidden">
+    <div class="lobby-card">
+      <div class="lobby-badge">3D WEB SURVIVAL · PS4 PBR · MULTIPLAYER</div>
+      <h1>DEADZONE <span>LAST STAND</span></h1>
+      <p class="lobby-desc">
+        Sinh tồn hậu tận thế Zombie phong cách CS:GO &amp; Raft. Ngày 10 phút tìm tài nguyên &amp; xây căn cứ, Đêm 5 phút phòng thủ trước bầy xác sống hung hãn.
+      </p>
+
+      <div class="lobby-form">
+        <label>
+          <span>Tên người chơi</span>
+          <input id="input-name" type="text" maxlength="18" value="Survivor" placeholder="Nhập tên của bạn..." />
+        </label>
+        <label>
+          <span>Mã phòng Multiplayer (cùng mã để chơi chung)</span>
+          <input id="input-room" type="text" maxlength="16" value="public" placeholder="public hoặc tên phòng..." />
+        </label>
+      </div>
+
+      <button id="btn-play" class="btn-primary">VÀO TRẬN SINH TỒN (MULTIPLAYER)</button>
+      <div id="lobby-rooms" class="lobby-rooms"></div>
+
+      <div class="controls-grid">
+        <div><b>WASD / Shift / Ctrl / Space</b> Di chuyển · Chạy · Ngồi · Nhảy</div>
+        <div><b>Chuột Trái / Phải / R</b> Bắn · Ngắm ADS · Nạp đạn</div>
+        <div><b>1–5 / V / F</b> Đổi súng · Góc nhìn FPS/TPS · Đèn pin</div>
+        <div><b>B / R (Xây) / C (Chế tạo)</b> Xây căn cứ · Chế tạo đồ &amp; súng</div>
+        <div><b>E / G / H / J</b> Nhặt đồ · Ăn · Hồi máu · Tăng lực</div>
+        <div><b>Enter</b> Chat &amp; Lệnh (<code>/time night</code>, <code>/time day</code>, <code>/horde</code>)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: CS:GO Tactical Radar Minimap -->
+    <div id="radar-wrap">
+      <canvas id="radar-canvas" width="164" height="164"></canvas>
+      <div id="room-status">Phòng: public · 1 người</div>
+    </div>
+
+    <!-- Top Center: Day/Night 10m / 5m Cycle Clock -->
+    <div id="clock-panel">
+      <div class="clock-top">
+        <span id="clock-phase-icon">☀</span>
+        <span id="clock-day">NGÀY 1</span>
+        <span class="clock-sep">·</span>
+        <span id="clock-time">08:12</span>
+        <span class="clock-sep">·</span>
+        <span id="clock-remain">Còn 08:10</span>
+      </div>
+      <div class="clock-bar-bg"><div id="clock-bar-fill"></div></div>
+    </div>
+
+    <!-- Top Right: CS:GO Killfeed -->
+    <div id="killfeed"></div>
+
+    <!-- Center Crosshair & Hitmarker -->
+    <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+      <div id="hitmarker"></div>
+    </div>
+
+    <!-- Interaction / Campfire / Reload Prompt -->
+    <div id="center-prompt" class="hidden"></div>
+
+    <!-- Chat Overlay -->
+    <div id="chat-wrap">
+      <div id="chat-log"></div>
+      <input id="chat-input" class="hidden" type="text" maxlength="120" placeholder="Nhắn tin hoặc gõ /time night, /time day, /horde..." />
+    </div>
+
+    <!-- Bottom Left: Raft-style Health / Food / Energy Gauges + Resources -->
+    <div id="survival-hud">
+      <div class="stat-row stat-hp">
+        <div class="stat-icon">❤</div>
+        <div class="stat-info">
+          <div class="stat-label"><span>MÁU</span><span id="val-hp">100</span></div>
+          <div class="stat-track"><div id="bar-hp" class="stat-fill"></div></div>
+        </div>
+      </div>
+      <div class="stat-row stat-food">
+        <div class="stat-icon">🍖</div>
+        <div class="stat-info">
+          <div class="stat-label"><span>THỨC ĂN</span><span id="val-food">100</span></div>
+          <div class="stat-track"><div id="bar-food" class="stat-fill"></div></div>
+        </div>
+      </div>
+      <div class="stat-row stat-energy">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-info">
+          <div class="stat-label"><span>NĂNG LƯỢNG</span><span id="val-energy">100</span></div>
+          <div class="stat-track"><div id="bar-energy" class="stat-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="resource-strip" id="resource-strip">
+        <span>Gỗ <b id="res-wood">0</b></span>
+        <span>Đá <b id="res-stone">0</b></span>
+        <span>Sắt <b id="res-scrap">0</b></span>
+        <span>Vải <b id="res-cloth">0</b></span>
+      </div>
+      <div class="quick-use-hint">[G] Ăn (<span id="q-food">0</span>) · [H] Hồi máu (<span id="q-heal">0</span>) · [J] Tăng lực (<span id="q-energy">0</span>)</div>
+    </div>
+
+    <!-- Bottom Center: Build Mode Bar -->
+    <div id="build-bar" class="hidden">
+      <div class="build-bar-title">CHẾ ĐỘ XÂY DỰNG [B thoát · R xoay · Chuột trái đặt · X phá công trình]</div>
+      <div id="build-slots" class="build-slots"></div>
+    </div>
+
+    <!-- Bottom Right: CS:GO Weapon & Ammo HUD -->
+    <div id="weapon-hud">
+      <div class="hud-toggles">
+        <span id="badge-view">FPS [V]</span>
+        <span id="badge-flash">ĐÈN PIN: TẮT [F]</span>
+        <span id="badge-craft">[C] CHẾ TẠO</span>
+        <span id="badge-build">[B] XÂY DỰNG</span>
+      </div>
+      <div class="ammo-box">
+        <div id="weapon-name">AK-47 Wasteland</div>
+        <div class="ammo-nums">
+          <span id="ammo-mag">30</span>
+          <span class="ammo-slash">/</span>
+          <span id="ammo-reserve">90</span>
+        </div>
+      </div>
+      <div id="weapon-slots" class="weapon-slots"></div>
+    </div>
+  </div>
+
+  <!-- Crafting & Inventory Modal (C / Tab) -->
+  <div id="craft-modal" class="hidden">
+    <div class="craft-panel">
+      <div class="craft-header">
+        <h2>CHẾ TẠO &amp; TÚI ĐỒ SINH TỒN</h2>
+        <button id="btn-close-craft" class="btn-small">Đóng [C / ESC]</button>
+      </div>
+      <div class="craft-body">
+        <div class="craft-col">
+          <h3>Tài nguyên &amp; Vật phẩm</h3>
+          <div id="inv-list" class="inv-list"></div>
+        </div>
+        <div class="craft-col">
+          <h3>Công thức Chế tạo</h3>
+          <div id="recipe-list" class="recipe-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Hint when Pointer Unlocked -->
+  <div id="resume-banner" class="hidden">
+    <div class="resume-card">
+      <h3>TẠM DỪNG</h3>
+      <p>Nhấn vào màn hình để tiếp tục chiến đấu</p>
+      <div class="resume-actions">
+        <button id="btn-resume" class="btn-primary">TIẾP TỤC CHƠI</button>
+        <button id="btn-toggle-cam" class="btn-small">Đổi FPS / TPS [V]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Death / Respawn Modal -->
+  <div id="death-overlay" class="hidden">
+    <div class="death-card">
+      <h2>BẠN ĐÃ HY SINH</h2>
+      <p id="death-reason">Bị bầy Zombie hạ gục</p>
+      <div id="death-stats"></div>
+      <button id="btn-respawn" class="btn-primary">HỒI SINH LẠI</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
